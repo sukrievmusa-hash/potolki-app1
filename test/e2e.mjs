@@ -13,7 +13,7 @@ async function dev(name){const c=await br.createBrowserContext(),g=await c.newPa
  const o={g,c:async q=>{await (await g.waitForSelector(q,{timeout:5000})).evaluate(e=>e.click());await w(200)},t:async(q,v)=>{await g.waitForSelector(q);await g.$eval(q,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v)},see:(s,ms=5000)=>g.waitForFunction(s=>document.body.innerText.includes(s),{timeout:ms},s),shot:f=>g.screenshot({path:'/tmp/v/'+f+'.png'}),db:()=>g.evaluate(()=>__app.DB.projects.map(p=>p.name)),wide:()=>g.evaluate(()=>document.documentElement.scrollWidth)};
  o.login=async(ph,pw)=>{await o.t('[name=phone]',ph);await o.t('[name=pass]',pw);await o.c('.gate [type=submit]')};return o}
 const reg=async(o,nm,ph,pw)=>{await o.c('[data-sw]');await o.t('[name=name]',nm);await o.login(ph,pw);await o.see('Заявка отправлена')};
-const A=await dev('A');await A.shot('c1');await A.login('87000000000','wrong');await A.see('не подходят');ok(1,'неверный пароль объяснён');
+const A=await dev('A');await A.shot('c1');await A.c('[data-ios]');await A.see('На экран');await A.shot('c13');await A.c('.mw [data-x]');ok(1,'инструкция для iPhone на экране входа');await A.login('87000000000','wrong');await A.see('не подходят');ok(1,'неверный пароль объяснён');
 await reg(A,'Аня','8 701 111 11 11','password1');await A.shot('c2');const B=await dev('B');await reg(B,'Боря','8 702 222 22 22','password2');
 await A.c('[data-chk]');await A.see('Доступ пока не открыт');ok(1,'без одобрения не пускает');
 const M=await dev('M');await M.login('87000000000','adminpass');await M.see('Всё сохранено');ok(await M.g.$eval('.acc i',e=>e.textContent)==='2','у админа видно 2 заявки');await M.shot('c3');

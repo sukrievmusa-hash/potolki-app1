@@ -51,9 +51,9 @@ const closeAll=()=>document.querySelectorAll('.mw').forEach(m=>m.close());
 const page=h=>{X.root.innerHTML=`<div class="gate"><div class="gin"><img src="${X.LOGO}" alt="Логотип" width="84" height="84">${h}</div></div>`};
 const field=(l,a)=>`<label class="f"><span>${l}</span><input ${a}></label>`;
 const PH='name="phone" type="tel" autocomplete="username" inputmode="tel" placeholder="+7 700 000 00 00" required',NP='type="password" autocomplete="new-password" minlength="8" maxlength="72" required';
-const instBtn=()=>installed()?'':`<button class="b w" type="button" data-inst>${X.I(X.ic.dl,16)} Установить приложение</button>`;
+const instBtn=()=>installed()?'':`<button class="b w inst" type="button" data-inst>${X.I(X.ic.dl,18)} Скачать приложение</button><button class="lnk" type="button" data-ios>Инструкция для iPhone</button>`;
 function onForm(f,fn){f.onsubmit=async e=>{e.preventDefault();const b=X.$('[type=submit]',f),er=X.$('.err',f);if(b.disabled)return;b.disabled=true;er.textContent='';try{await fn(Object.fromEntries(new FormData(f)))}catch(x){if(typeof x!=='string')console.error(x);er.textContent=msg(x)}b.disabled=false}}
-const wireInst=()=>{const b=X.$('.gate [data-inst]');if(b)b.onclick=install};
+const wireInst=()=>{const b=X.$('.gate [data-inst]');if(!b)return;b.onclick=install;X.$('.gate [data-ios]').onclick=()=>guide(true)};
 function login(note='',reg=false){page(`<h1>${reg?'Регистрация':'Вход'}</h1>${note?`<p class="note">${note}</p>`:''}<form>${reg?field('Имя','name="name" autocomplete="name" maxlength="80" required'):''}${field('Телефон',PH)}${field(reg?'Придумайте пароль, от 8 символов':'Пароль',reg?'name="pass" '+NP:'name="pass" type="password" autocomplete="current-password" required')}<p class="err" role="alert"></p><button class="b pri w" type="submit">${reg?'Отправить заявку':'Войти'}</button></form><button class="lnk" data-sw>${reg?'У меня уже есть вход':'Зарегистрироваться'}</button>${reg?'<p class="mu">После заявки администратор откроет вам доступ.</p>':'<p class="mu">Забыли пароль? Напишите администратору, он задаст новый.</p>'}${instBtn()}`);
  X.$('[data-sw]').onclick=()=>login('',!reg);if(reg)X.$('.gate').dataset.back=1;wireInst();
  onForm(X.$('.gate form'),async d=>{setAuth({...await rpc(reg?'register':'login',reg?{p_phone:d.phone,p_name:d.name,p_pass:d.pass}:{p_phone:d.phone,p_pass:d.pass}),seen:Date.now()});enter()})}
@@ -67,7 +67,7 @@ async function deep(){const h=location.hash,m=h.match(/^#(?:u=([0-9a-f-]{36})|pe
 
 // ---------- главная
 const STATE={idle:'',busy:'Сохраняем на сервере…',ok:'Всё сохранено на сервере.',net:'Нет связи. Изменения уйдут на сервер, когда появится интернет.',fail:'Сервер не принял изменения. Они остались на этом устройстве.'};
-const banner=()=>`<div class="note bnr"><span>Объекты хранятся в вашем аккаунте, их видите только вы. <span class="sy"></span></span>${installed()||ls.get('potolok.noinst')?'':'<button class="b pri" data-a="install">Установить</button>'}</div>`;
+const banner=()=>`<div class="note bnr"><span>Объекты хранятся в вашем аккаунте, их видите только вы. <span class="sy"></span></span>${installed()||ls.get('potolok.noinst')?'':'<button class="b pri" data-a="install">Скачать приложение</button>'}</div>`;
 function paint(){const s=X.$('.sy');if(s)s.textContent=state==='ok'&&unsynced()?STATE.busy:STATE[state];const i=X.$('.acc i');if(i){i.hidden=!pending;i.textContent=pending}}
 function account(){const u=auth.user,adm=u.role==='admin';const m=X.modal(X.mh('Аккаунт')+`<div class="mc"><div class="st"><b>${X.esc(u.name)}</b><span>+${u.phone}</span></div><div class="st"><b>${adm?'Администратор':u.until?'Доступ до '+ru(u.until):'Доступ без срока'}</b><span>${unsynced()?'Есть изменения, которые ещё не на сервере':'Все объекты сохранены на сервере'}</span></div>${adm?`<button class="opt" data-k="people"><span><b>Люди и доступ</b><small>${pending?'Новых заявок: '+pending:'Открыть, продлить или закрыть доступ'}</small></span><i>›</i></button><button class="opt" data-k="tg"><span><b>Заявки в Telegram</b><small>Бот пишет вам о каждой новой заявке</small></span><i>›</i></button>`:''}${installed()?'':'<button class="opt" data-k="inst"><span><b>Установить приложение</b><small>Значок на экране телефона, работает и без сети</small></span><i>›</i></button>'}<button class="opt" data-k="pass"><span><b>Сменить пароль</b><small>На других устройствах придётся войти заново</small></span><i>›</i></button><button class="opt" data-k="out"><span><b>Выйти</b><small>Объекты останутся в аккаунте</small></span><i>›</i></button></div>`,'low');
  m.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;m.close();({people,tg,inst:install,pass,out})[k]()})}
@@ -109,9 +109,12 @@ async function tg(){const m=X.modal(X.mh('Заявки в Telegram')+`<form clas
 
 // ---------- установка на телефон
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-async function install(){if(offer){const o=offer;offer=null;o.prompt();try{await o.userChoice}catch{}return}
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- X.modal(X.mh('Установить приложение')+`<div class="mc">${ios?'<p>1. Откройте эту страницу в Safari.</p><p>2. Нажмите «Поделиться»: квадрат со стрелкой вверх.</p><p>3. Выберите «На экран „Домой“» и нажмите «Добавить».</p>':'<p>1. Откройте эту страницу в Chrome.</p><p>2. Нажмите три точки справа вверху.</p><p>3. Выберите «Установить приложение» или «Добавить на главный экран».</p>'}<p class="mu">После этого значок появится на экране телефона.</p></div><div class="mf"><button class="b pri" data-x>Понятно</button></div>`,'low')}
+async function install(){if(offer){const o=offer;offer=null;o.prompt();try{await o.userChoice}catch{}return}guide(isIOS())}
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function guide(iosFirst){const steps=a=>a.map((t,i)=>`<p>${i+1}. ${t}</p>`).join(''),
+ ios=`<h4>iPhone и iPad</h4>${steps(['Откройте эту страницу в <b>Safari</b> (не внутри Telegram или WhatsApp).',`Нажмите «Поделиться» ${X.I('<path d="M12 15V4M8 8l4-4 4 4M6 11H5v9h14v-9h-1"/>',16)} внизу экрана. Если кнопки не видно, сначала нажмите «•••».`,'Пролистайте вниз и выберите <b>«На экран „Домой“»</b>.','Нажмите <b>«Добавить»</b>. Значок появится на экране.'])}`,
+ and=`<h4>Android</h4>${steps(['Откройте эту страницу в <b>Chrome</b>.','Нажмите три точки справа вверху.','Выберите <b>«Установить приложение»</b> или «Добавить на главный экран».'])}`;
+ X.modal(X.mh('Скачать приложение')+`<div class="mc guide">${iosFirst?ios+and:and+ios}</div><div class="mf"><button class="b" data-cp>Скопировать ссылку</button><button class="b pri" data-x>Понятно</button></div>`,'low').querySelector('[data-cp]').onclick=()=>X.copy(location.origin+location.pathname)}
 
 export const cloud={on:!!CFG,changed,account,install,banner,paint(){if(CFG)paint()},theme(v){if(v)ls.set(THEME,v);return CFG?ls.get(THEME):null},sync,
  init(x){X=x;if(!CFG)return;
