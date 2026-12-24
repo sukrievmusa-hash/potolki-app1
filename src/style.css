@@ -63,3 +63,4 @@ input:not([type=checkbox]):not([type=color]),select,textarea{border-radius:14px}
 .home main{padding-bottom:100px}
 
 .b.inst{border-color:var(--bl);color:var(--lk);min-height:50px;font-weight:700}.guide h4{margin-top:6px}.guide svg{vertical-align:-3px}
+.opt.cam{border-color:var(--bl);background:var(--nt);min-height:66px}.opt.cam svg{width:28px;height:28px}

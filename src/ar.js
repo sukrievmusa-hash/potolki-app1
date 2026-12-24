@@ -10,12 +10,12 @@ const cm=p=>[p[0]*100,p[2]*100];   // вид сверху: x вправо, z в�
 
 export const arSupported=async()=>{try{return!!await navigator.xr?.isSessionSupported('immersive-ar')}catch{return false}};
 
-export async function arMeasure(done){
+export async function arMeasure(done,cancel){
  const el=document.createElement('div');el.className='ar';el.innerHTML=`<svg></svg><i class="cross"></i><p class="hint" role="status"></p><div class="arb"><button class="b" data-k="x">Отмена</button><button class="b" data-k="undo">Убрать</button><button class="b pri" data-k="add">Точка</button><button class="b" data-k="ok">Готово</button></div>`;
- document.body.append(el);const $=s=>el.querySelector(s),svg=$('svg'),hint=$('.hint');let session,src,pts=[],cur=null,floor=null,ended=false,last='';
+ document.body.append(el);const $=s=>el.querySelector(s),svg=$('svg'),hint=$('.hint');let session,src,pts=[],cur=null,floor=null,ended=false,saved=false,last='';
  const end=()=>{ended=true;el.remove()};
  try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:el}})}catch(e){end();throw e}
- session.addEventListener('end',end);
+ session.addEventListener('end',()=>{end();if(!saved)cancel?.()});
  try{const gl=document.createElement('canvas').getContext('webgl',{xrCompatible:true});await gl.makeXRCompatible?.();
   session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
   const ref=await session.requestReferenceSpace('local');src=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
@@ -35,4 +35,4 @@ export async function arMeasure(done){
   if(k==='add'&&cur){floor??=cur[1];if(!pts.length||dist(cm(cur),cm(pts.at(-1)))>3)pts.push(cur)}
   else if(k==='undo'){pts.pop();if(!pts.length)floor=null}
   else if(k==='x')session.end();
-  else if(k==='ok'&&pts.length>2){let p=pts.map(cm);if(p.length>3&&dist(p[0],p.at(-1))<20)p.pop();if(done(p)!==false)session.end();else hint.textContent='Стены пересекаются. Уберите последние точки и поставьте заново'}})}
+  else if(k==='ok'&&pts.length>2){let p=pts.map(cm);if(p.length>3&&dist(p[0],p.at(-1))<20)p.pop();if(done(p)!==false){saved=true;session.end()}else hint.textContent='Стены пересекаются. Уберите последние точки и поставьте заново'}})}
