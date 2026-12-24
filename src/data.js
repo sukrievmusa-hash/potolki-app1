@@ -28,7 +28,9 @@ export const GROUPS={spots:'Споты',chand:'Люстры и подвесы',p
 export const COLORS=[['Белый','#ffffff'],['Слоновая кость','#f0eadb'],['Светло-серый','#d5d6dd'],['Серый','#84868f'],['Чёрный','#1b1d20'],['Синий','#2c4386']];
 export const TEX={mat:'Матовое',satin:'Сатин',gloss:'Глянец'};
 export const PROF={wall:'Стеновой',shadow:'Теневой',float:'Парящий'};
-export const ROLLS=[3.2,4,5];
+export const ROLLS=[3.2,3.6,4,5];
+export const MAT={pvc:'ПВХ плёнка',fab:'Ткань'};
+export const SHRINK=8,ALLOW=15; // ПВХ кроят меньше на %, ткань берут с запасом, см на сторону
 export const FLOATW=9.6;
 export const uid=()=>Math.random().toString(36).slice(2,9);
 export const newVariant=n=>({id:uid(),name:n,items:[],tex:'mat',color:'#ffffff',roll:3.2,prof:'wall',price:0,offer:true});
@@ -41,19 +43,25 @@ export const isLamp=o=>!!(K[o.t].w||K[o.t].wm);
 export const watt=o=>K[o.t].wm?K[o.t].wm*itemLen(o)/100:(o.w??K[o.t].w??0);
 export function totalW(r,v){return v.items.reduce((s,o)=>s+watt(o),0)+(v.prof==='float'?perim(r.pts)*FLOATW:0)}
 export function groupsOf(v){const s=new Set(v.items.map(o=>K[o.t].g).filter(Boolean));if(v.prof==='float')s.add('back');return Object.keys(GROUPS).filter(g=>s.has(g))}
-export function cut(r,v){const b=bbox(r.pts),a=Math.max(b.w,b.h)/100+.1,c=Math.min(b.w,b.h)/100+.1;return{a,c,seam:c>v.roll+1e-6}}
+// Расход полотна по габаритам комнаты: раскрой, рулон, погонные метры, швы, обрезки
+export function cut(r,v){const b=bbox(r.pts),fab=v.mat==='fab',sh=v.shrink??SHRINK,
+  side=x=>fab?(x+2*ALLOW)/100:x*(1-sh/100)/100,c=side(Math.min(b.w,b.h)),a=side(Math.max(b.w,b.h)),
+  net=fab?area(r.pts)+perim(r.pts)*ALLOW/100:area(r.pts)*(1-sh/100)**2;
+ let best;for(const w of v.rw?[v.rw]:ROLLS)for(const[x,y]of[[c,a],[a,c]]){const n=Math.ceil(x/w-1e-6),len=n*y,buy=w*len;
+  if(!best||n<best.n||(n===best.n&&buy<best.buy-1e-9))best={w,n,len,buy}}
+ return{fab,sh,a,c,net,roll:best.w,strips:best.n,len:best.len,buy:best.buy,waste:Math.max(0,best.buy-net),seam:best.n>1}}
 export const lampCount=p=>p.rooms.reduce((s,r)=>s+V(r).items.filter(isLamp).length,0);
 export const pArea=p=>p.rooms.reduce((s,r)=>s+area(r.pts),0);
 export const itemName=o=>{const k=K[o.t];if(k.size&&o.d&&o.d!==k.d)return k.n.replace(/ Ø?\d+(×\d+)?$/,'')+(o.t==='panel'?` ${o.d*10}×${o.d*10}`:` Ø${Math.round(o.d*10)}`);return k.n};
-export function spec(r,v){const L=[['Полотно',`${TEX[v.tex]}, ${colorName(v.color).toLowerCase()}`],['Профиль по периметру',PROF[v.prof].toLowerCase()]],m=new Map;
+export function spec(r,v){const L=[['Полотно',`${MAT[v.mat||'pvc']}, ${TEX[v.tex].toLowerCase()}, ${colorName(v.color).toLowerCase()}`],['Профиль по периметру',PROF[v.prof].toLowerCase()]],m=new Map;
  for(const o of v.items){const n=itemName(o),e=m.get(n)||{c:0,l:0,lin:K[o.t].lin};e.c++;if(e.lin)e.l+=itemLen(o)/100;m.set(n,e)}
  for(const[n,e]of m)L.push([n,e.lin?fmt2(e.l)+' м':e.c+' шт']);return L}
 export function bom(p){const rows=new Map,order=['Полотно','Профиль','Споты','Люстры и панели','Треки','Световые линии','Карнизы','Прочее','Закладные','Электрика'],warn=[],used=[];
  const add=(g,n,unit,q,room,det,note)=>{const k=g+'|'+n;let e=rows.get(k);if(!e){e={g,n,unit,q:0,rooms:[],note:note||''};rows.set(k,e)}if(typeof q==='number')e.q+=q;else e.qs=(e.qs?e.qs+'; ':'')+q;e.rooms.push([room,det]);return e};
  for(const r of p.rooms){const ch=r.variants.find(v=>v.id===r.choice),v=ch||V(r);if(!ch)warn.push(r.name);used.push([r.name,v.name]);
-  const c=cut(r,v),cs=`${fmt2(c.a)} × ${fmt2(c.c)}`;
-  let note=`площадь потолка ${fmt2(area(r.pts))} м²; запас 5 см на сторону`;if(c.seam){const w=ROLLS.find(x=>x>=c.c);note+=`; шире рулона ${fmt2(v.roll)} м — ${w?`возьмите рулон ${fmt(w)} м или `:''}делайте шов`}
-  const e=add('Полотно',`Полотно ${TEX[v.tex].toLowerCase()}, ${colorName(v.color).toLowerCase()}`,'м',cs,r.name,cs+' м',note);if(e.rooms.length>1&&!e.note.includes(note))e.note+='; '+r.name+': '+note;
+  const c=cut(r,v),cs=`${fmt2(c.len)} м × рулон ${fmt(c.roll)} м`;
+  const note=`${r.name}: потолок ${fmt2(area(r.pts))} м², раскрой ${fmt2(c.a)} × ${fmt2(c.c)} м${c.seam?`, швов: ${c.strips-1}`:', без шва'}`;
+  const e=add('Полотно',`${c.fab?'Ткань':'Полотно'} ${TEX[v.tex].toLowerCase()}, ${colorName(v.color).toLowerCase()}, рулон ${fmt(c.roll)} м`,'м',c.len,r.name,cs,note);if(e.rooms.length>1&&!e.note.includes(note))e.note+='; '+note;
   add('Полотно','Углы контура','шт',r.pts.length,r.name,r.pts.length+' шт');
   const pr=perim(r.pts),pl=pr*1.1,pe=add('Профиль',PROF[v.prof]+' профиль','м',pl,r.name,`${fmt2(pl)} м · отрезки: ${r.pts.map((_,i)=>fmt2(wlen(r.pts,i)/100)).join(' + ')} м`);pe.bars=1;
   let led=0;
