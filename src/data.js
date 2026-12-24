@@ -30,7 +30,8 @@ export const TEX={mat:'Матовое',satin:'Сатин',gloss:'Глянец'};
 export const PROF={wall:'Стеновой',shadow:'Теневой',float:'Парящий'};
 export const ROLLS=[3.2,3.6,4,5];
 export const MAT={pvc:'ПВХ плёнка',fab:'Ткань'};
-export const SHRINK=8,ALLOW=15; // ПВХ кроят меньше на %, ткань берут с запасом, см на сторону
+export const SHRINK=8, // ГОСТ Р 59690-2021: стандартная усадка ПВХ 7–8 %; у своего цеха может отличаться по фактурам
+ prefs={shrink:()=>null},ALLOW=15; // ПВХ кроят меньше на %, ткань берут с запасом, см на сторону
 export const FLOATW=9.6;
 export const uid=()=>Math.random().toString(36).slice(2,9);
 export const newVariant=n=>({id:uid(),name:n,items:[],tex:'mat',color:'#ffffff',roll:3.2,prof:'wall',price:0,offer:true});
@@ -44,7 +45,7 @@ export const watt=o=>K[o.t].wm?K[o.t].wm*itemLen(o)/100:(o.w??K[o.t].w??0);
 export function totalW(r,v){return v.items.reduce((s,o)=>s+watt(o),0)+(v.prof==='float'?perim(r.pts)*FLOATW:0)}
 export function groupsOf(v){const s=new Set(v.items.map(o=>K[o.t].g).filter(Boolean));if(v.prof==='float')s.add('back');return Object.keys(GROUPS).filter(g=>s.has(g))}
 // Расход полотна по габаритам комнаты: раскрой, рулон, погонные метры, швы, обрезки
-export function cut(r,v){const b=bbox(r.pts),fab=v.mat==='fab',sh=v.shrink??SHRINK,
+export function cut(r,v){const b=bbox(r.pts),fab=v.mat==='fab',sh=prefs.shrink()?.[v.tex]??SHRINK,
   side=x=>fab?(x+2*ALLOW)/100:x*(1-sh/100)/100,c=side(Math.min(b.w,b.h)),a=side(Math.max(b.w,b.h)),
   net=fab?area(r.pts)+perim(r.pts)*ALLOW/100:area(r.pts)*(1-sh/100)**2;
  let best;for(const w of v.rw?[v.rw]:ROLLS)for(const[x,y]of[[c,a],[a,c]]){const n=Math.ceil(x/w-1e-6),len=n*y,buy=w*len;

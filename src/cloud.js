@@ -7,7 +7,7 @@ const ERR={bad_phone:'Проверьте номер телефона',bad_name:'
 const msg=e=>ERR[e]||'Не получилось. Попробуйте ещё раз';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Almaty'});
 const ru=d=>d.split('-').reverse().join('.');
-const meKey=m=>JSON.stringify([m?.name||'',m?.phone||'',m?.note||'']);
+const meKey=m=>JSON.stringify([m?.name||'',m?.phone||'',m?.note||'',...(m?.shrink?[m.shrink]:[])]);
 let X,auth=null,busy=null,again=false,timer,state='idle',pending=0,offer=null;
 
 async function rpc(fn,args){let r;
