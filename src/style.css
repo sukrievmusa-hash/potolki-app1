@@ -59,4 +59,5 @@ input:not([type=checkbox]):not([type=color]),select,textarea{border-radius:14px}
 .ar .cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}.ar .hint{position:absolute;left:12px;right:12px;top:calc(14px + env(safe-area-inset-top));background:#000b;border-radius:16px;padding:10px 14px;text-align:center;font-size:14px}
 .arb{position:absolute;left:8px;right:8px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:6px}.arb .b{flex:1;min-height:52px;background:#000c;border-color:#fff4;color:#fff;padding:8px 4px}.arb .b.pri{flex:1.5;background:#eda041;border-color:#eda041;color:#24150a}
 
-.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;min-height:54px;padding:12px 20px;border-radius:27px;font-size:15px;box-shadow:0 8px 24px #0008}.home main{padding-bottom:100px}
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--bl);color:var(--on);box-shadow:0 8px 24px #0008}
+.home main{padding-bottom:100px}
