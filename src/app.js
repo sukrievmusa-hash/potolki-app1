@@ -295,6 +295,22 @@ function expModal(){const m=modal(mh('Скачать')+`<div class="mc ex">${[['
 let PUB=false;
 async function start(){const h=location.hash;if(h.startsWith('#kp=')){PUB=true;try{const b=Uint8Array.from(atob(h.slice(4).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),d=JSON.parse(new TextDecoder().decode(await pack(b,new DecompressionStream('deflate-raw'))));if(!okP(d.p))throw 0;document.title=d.p.name;root.innerHTML='<div class="pub kp"></div>';kpMount($('.pub'),{me:{name:'',phone:'',note:''},...d})}catch{root.innerHTML='<p class="empty">Ссылка повреждена или скопирована не полностью. Попросите мастера отправить её ещё раз.</p>'}}else if(cloud.on)cloud.boot();else home()}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#kp='))location.reload()});
+// «Назад» на телефоне закрывает то, что открыто, а из приложения выходит только с главной.
+// Сколько шагов назад есть на экране, столько записей держим в истории браузера.
+const mob=()=>innerWidth<900,inFn=()=>!!(S.sel||S.tab!=='meas'||(S.open&&mob()));
+function depth(){let n=document.querySelectorAll('.mw').length+(ed?1:0);
+ if($('.ed')&&cur){n++;if(S.draft)n+=Math.max(1,S.draft.pts.length);if(S.dg)n++;if(inFn()&&!S.draft)n++;if(S.view==='3d'&&S.tab!=='show')n++}
+ else if($('.gate[data-back], .gate [data-sw]')&&$('.gate [name=name]'))n++;return n}
+function stepBack(){const m=[...document.querySelectorAll('.mw')].pop();if(m)return m.close();if(ed)return closeEdit();
+ if(!$('.ed'))return $('.gate [data-sw]')?.click();
+ if(S.draft)return S.draft.pts.length>1?draftPop():A.dCancel();if(S.dg){S.dg=null;return refresh()}
+ if(inFn()){const was=S.tab;S.sel=null;S.tab='meas';if(mob())S.open=false;if(was==='show'&&S.auto){S.view=S.auto;S.auto=false}S.vp=null;return refresh()}
+ if(S.view==='3d'){S.view='2d';S.vp=null;return refresh()}A.home()}
+let steps=history.state?.back||0,moving=false;
+function track(){if(moving)return;const d=depth();while(steps<d)history.pushState({back:++steps},'');if(steps>d){moving=true;history.go(d-steps)}}
+addEventListener('popstate',e=>{steps=e.state?.back||0;if(moving){moving=false;return track()}
+ for(let i=0;i<50&&depth()>steps;i++){const d=depth();stepBack();if(depth()>=d)break}track()});
+new MutationObserver(track).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-tab','data-view','hidden']});
 cloud.init({$,I,ic,esc,modal,mh,ask,toast,wa,phone,dstr,when,copy,root,LOGO,home,useAccount,demo,okP,get DB(){return DB},get cur(){return cur},flush:()=>store.set(DB),put:l=>{DB.projects=l}});
 start();
 if(window.__TEST)window.__app={S,get cur(){return cur},get DB(){return DB},A,Q,D,pdf,kpLink,get v3(){return v3},shot};
