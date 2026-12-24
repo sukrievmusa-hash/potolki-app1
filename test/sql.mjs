@@ -41,14 +41,14 @@ for(const q of ['select * from ceil.users','select * from ceil.projects',"select
 ok((await an('ceil_logout',ad.token),(await an('ceil_me',ad.token)).ex=='auth'),'выход');
 // Telegram: заглушка pg_net пишет вызовы в таблицу
 await c.query("create schema if not exists net; create table if not exists net.calls(url text, body jsonb); create or replace function net.http_post(url text, body jsonb) returns bigint language sql as 'insert into net.calls values(url,body) returning 1::bigint'; truncate net.calls; truncate ceil.tries");
-const sql=(await import('fs')).readFileSync(new URL('../supabase/002_telegram.sql',import.meta.url),'utf8').replace(/create extension[^;]*;/,'');await c.query(sql);await c.query('truncate ceil.telegram');
+const sql=(await import('fs')).readFileSync(new URL('../supabase/002_telegram.sql',import.meta.url),'utf8').replace(/create extension[^;]*;/,'');await c.query(sql);await c.query((await import('fs')).readFileSync(new URL('../supabase/003_telegram_buttons.sql',import.meta.url),'utf8'));await c.query('truncate ceil.telegram');
 const ad2=await an('ceil_login','87000000000','adminpass'),BOT='123456789:'+'A'.repeat(35);
 await an('ceil_register','77010000001','До','password1');ok((await root('select count(*)::int n from net.calls'))[0].n==0,'без бота ничего не уходит');
 ok((await an('ceil_admin_telegram',a.token,BOT,'555')).ex,'обычный не настроит бота');
 ok((await an('ceil_admin_telegram',ad2.token,'плохой','555')).error=='bad_bot','плохой токен');
 const tgs=await an('ceil_admin_telegram',ad2.token,BOT,'555');ok(tgs.on&&tgs.chat=='555'&&!JSON.stringify(tgs).includes('AAAA'),'сохранено, токен не отдаётся');
 ok((await an('ceil_register','77010000002','Заявка','password1')).token,'регистрация работает');
-const sent=await root('select * from net.calls');ok(sent.length==1&&sent[0].url.includes(BOT)&&sent[0].body.text.includes('+77010000002'),'заявка ушла в бота');
+const sent=await root('select * from net.calls');ok(sent.length==1&&sent[0].url.includes(BOT)&&sent[0].body.text.includes('+77010000002'),'заявка ушла в бота');ok(/#u=[0-9a-f-]{36}$/.test(sent[0].body.reply_markup.inline_keyboard[0][0].url),'кнопки под заявкой');
 await an('ceil_admin_add',ad2.token,'77010000003','Сам','password1',null);ok((await root('select count(*)::int n from net.calls'))[0].n==1,'добавленный админом не шлётся');
 await c.query("create or replace function net.http_post(url text, body jsonb) returns bigint language plpgsql as 'begin raise exception ''down''; end'");
 ok((await an('ceil_register','77010000004','Сбой','password1')).token,'сбой Telegram не ломает регистрацию');

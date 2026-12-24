@@ -61,7 +61,9 @@ const GATE={pending:['Заявка отправлена','Администрат
 function gate(k=status()){closeAll();X.useAccount(null);const[t,p]=GATE[k]||GATE.pending;page(`<h1>${t}</h1><p>${p}</p><p class="mu">${X.esc(auth.user.name)}, +${auth.user.phone}</p><button class="b pri w" data-chk>Проверить</button>${instBtn()}<button class="lnk" data-out>Выйти</button>`);wireInst();
  X.$('[data-out]').onclick=()=>{const t=auth.token;setAuth(null);rpc('logout',{p_token:t}).catch(()=>{});login()};X.$('[data-chk]').onclick=()=>check(true)}
 async function check(loud){try{const u=await call('me');setAuth({...auth,user:u,seen:Date.now()});if(u.status==='active')enter();else{gate();if(loud)X.toast(u.status==='pending'?'Доступ пока не открыт':'Пока без изменений')}}catch(e){if(e==='auth')lost();else if(loud)X.toast(msg(e))}}
-function enter(){if(status()!=='active')return gate();if(Date.now()-(auth.seen||0)>OFFLINE_DAYS*DAY){gate('offline');return check()}X.useAccount(auth.user.id);X.root.innerHTML='';X.home();sync()}
+function enter(){if(status()!=='active')return gate();if(Date.now()-(auth.seen||0)>OFFLINE_DAYS*DAY){gate('offline');return check()}X.useAccount(auth.user.id);X.root.innerHTML='';X.home();sync();deep()}
+// кнопки из Telegram: #u=<человек> и #people
+async function deep(){const h=location.hash,m=h.match(/^#(?:u=([0-9a-f-]{36})|people)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);if(auth.user.role!=='admin')return;closeAll();await people();if(!m[1])return;try{const u=(await call('admin_list')).find(z=>z.id===m[1]);u?person(u,()=>{closeAll();people()}):X.toast('Этого человека уже нет в списке')}catch(e){X.toast(msg(e))}}
 
 // ---------- главная
 const STATE={idle:'',busy:'Сохраняем на сервере…',ok:'Всё сохранено на сервере.',net:'Нет связи. Изменения уйдут на сервер, когда появится интернет.',fail:'Сервер не принял изменения. Они остались на этом устройстве.'};
@@ -115,6 +117,6 @@ export const cloud={on:!!CFG,changed,account,install,banner,paint(){if(CFG)paint
  init(x){X=x;if(!CFG)return;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e});addEventListener('appinstalled',()=>{offer=null;ls.set('potolok.noinst',1);X.toast('Приложение установлено')});
   if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-  addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!auth||location.hash.startsWith('#kp='))return;if(document.visibilityState!=='visible'){if(X.$('.home,.ed')&&unsynced())sync();return}if(X.$('.gate'))check();else sync()});
+  addEventListener('online',()=>sync());addEventListener('hashchange',()=>{if(auth&&!X.$('.gate'))deep()});document.addEventListener('visibilitychange',()=>{if(!auth||location.hash.startsWith('#kp='))return;if(document.visibilityState!=='visible'){if(X.$('.home,.ed')&&unsynced())sync();return}if(X.$('.gate'))check();else sync()});
   addEventListener('storage',e=>{if(e.key!==AUTH||location.hash.startsWith('#kp='))return;const n=ls.get(AUTH);if(n?.token!==auth?.token)location.reload()})},
  boot(){auth=ls.get(AUTH);if(!auth?.token)return login();enter();if(X.$('.gate'))check()}};
