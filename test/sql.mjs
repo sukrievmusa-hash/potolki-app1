@@ -54,4 +54,16 @@ await c.query("create or replace function net.http_post(url text, body jsonb) re
 ok((await an('ceil_register','77010000004','Сбой','password1')).token,'сбой Telegram не ломает регистрацию');
 ok(!(await an('ceil_admin_telegram',ad2.token,'',null)).on,'отключение');
 await c.query('set role anon');let te;try{await c.query('select * from ceil.telegram')}catch(x){te=x.message}await c.query('reset role');ok(/permission denied/.test(te),'токен закрыт');
+// открытая регистрация
+await c.query("create or replace function net.http_post(url text, body jsonb) returns bigint language sql as 'insert into net.calls values(url,body) returning 1::bigint'; truncate net.calls; truncate ceil.tries");
+await c.query((await import('fs')).readFileSync(new URL('../supabase/004_open_signup.sql',import.meta.url),'utf8'));
+const ad3=await an('ceil_login','87000000000','adminpass'),TB='123456789:'+'A'.repeat(35);await an('ceil_admin_telegram',ad3.token,TB,'555');
+const fr=await an('ceil_register','77020000001','Гость','password1');ok(fr.user.status=='active'&&!(await an('ceil_sync',fr.token)).ex,'гость входит сразу');
+ok((await root('select body from net.calls'))[0].body.text.startsWith('Новый человек'),'бот сообщает о госте');
+ok((await an('ceil_admin_open',fr.token,false)).ex=='forbidden','гость не меняет настройку');
+ok((await an('ceil_admin_open',ad3.token)).on===true&&(await an('ceil_admin_open',ad3.token,false)).on===false,'админ выключает');
+ok((await an('ceil_register','77020000002','Ждун','password1')).user.status=='pending','после выключения снова заявка');
+await an('ceil_admin_open',ad3.token,true);
+const big={s:Array.from({length:12000},(_,i)=>i+'-'+Math.random()).join()};
+let st={};for(let i=0;i<20&&!st.ex;i++)st=await an('ceil_sync',fr.token,[{id:'big'+i,updated:1000+i,data:big}]);ok(st.ex=='too_big','гость не забьёт базу');
 console.log(n,'проверок');await c.end();

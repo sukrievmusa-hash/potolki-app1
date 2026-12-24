@@ -1,7 +1,7 @@
 // Настоящий экран против настоящих функций базы (локальный Postgres), два человека и администратор
 import http from 'http';import fs from 'fs';import pg from 'pg';import assert from 'assert';import p from 'puppeteer-core';import {execSync} from 'child_process';
 const DIR='/tmp/site';fs.writeFileSync('/tmp/cloud.json','{"url":"http://localhost:8123","key":"test"}');execSync(`CLOUD=/tmp/cloud.json OUT=${DIR} node build.mjs`);
-const pool=new pg.Pool({host:'/tmp/pg',port:5499,user:'postgres',database:'postgres'});await pool.query('truncate ceil.users,ceil.sessions,ceil.projects,ceil.tries cascade');
+const pool=new pg.Pool({host:'/tmp/pg',port:5499,user:'postgres',database:'postgres'});await pool.query('truncate ceil.users,ceil.sessions,ceil.projects,ceil.tries cascade');await pool.query('update ceil.settings set open_signup=false').catch(()=>{});await pool.query('delete from ceil.telegram').catch(()=>{});
 await pool.query("insert into ceil.users(phone,name,pass,role,status) values('77000000000','Админ',ceil.mkpass('adminpass'),'admin','active')");
 const T={js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',woff2:'font/woff2',webmanifest:'application/manifest+json'};let down=false;
 const srv=http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');const m=u.pathname.match(/^\/rest\/v1\/rpc\/(ceil_\w+)$/);
