@@ -1,0 +1,22 @@
+{
+  "name": "potolki-app",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/sql.mjs && node test/e2e.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "esbuild": "^0.28.2",
+    "pg": "^8.23.1",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "type": "module"
+}
