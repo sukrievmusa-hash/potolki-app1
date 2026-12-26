@@ -53,7 +53,14 @@ export function cut(r,v){const b=bbox(r.pts),fab=v.mat==='fab',sh=prefs.shrink()
  return{fab,sh,a,c,net,roll:best.w,strips:best.n,len:best.len,buy:best.buy,waste:Math.max(0,best.buy-net),seam:best.n>1}}
 export const lampCount=p=>p.rooms.reduce((s,r)=>s+V(r).items.filter(isLamp).length,0);
 export const pArea=p=>p.rooms.reduce((s,r)=>s+area(r.pts),0);
-export const itemName=o=>{const k=K[o.t];if(k.size&&o.d&&o.d!==k.d)return k.n.replace(/ Ø?\d+(×\d+)?$/,'')+(o.t==='panel'?` ${o.d*10}×${o.d*10}`:` Ø${Math.round(o.d*10)}`);return k.n};
+export const BW={gx53:1,surf:1,mr16:1,dbl:1,panel:1};   // у чего можно выбрать чёрный корпус
+export const SWAP=[['gx53','surf','mr16','dbl','pend','panel','chand'],['trin','tron'],['l35','l50'],['niche','corn'],['vent','fire']];
+export const swaps=t=>SWAP.find(l=>l.includes(t))||[];
+export const WALLS=[['Белые','#f4f3f0'],['Тёплые','#eadfce'],['Серые','#c9c9c8'],['Зелёные','#b9c3b1'],['Синие','#a9b7c4'],['Графит','#6f7073']];
+export const FLOORS={oak:'Дуб',dark:'Тёмное дерево',grey:'Серое дерево',tile:'Плитка'};
+export const isDoor=w=>w.type==='door',winName=w=>isDoor(w)?'Дверь':'Окно';
+export const itemName=o=>{const k=K[o.t],s=o.b&&BW[o.t]?', чёрный':'';return name0(o,k)+s};
+const name0=(o,k)=>{if(k.size&&o.d&&o.d!==k.d)return k.n.replace(/ Ø?\d+(×\d+)?$/,'')+(o.t==='panel'?` ${o.d*10}×${o.d*10}`:` Ø${Math.round(o.d*10)}`);return k.n};
 export function spec(r,v){const L=[['Полотно',`${MAT[v.mat||'pvc']}, ${TEX[v.tex].toLowerCase()}, ${colorName(v.color).toLowerCase()}`],['Профиль по периметру',PROF[v.prof].toLowerCase()]],m=new Map;
  for(const o of v.items){const n=itemName(o),e=m.get(n)||{c:0,l:0,lin:K[o.t].lin};e.c++;if(e.lin)e.l+=itemLen(o)/100;m.set(n,e)}
  for(const[n,e]of m)L.push([n,e.lin?fmt2(e.l)+' м':e.c+' шт']);return L}

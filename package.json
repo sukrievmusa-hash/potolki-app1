@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/sql.mjs && node test/e2e.mjs && node test/ar.mjs && node test/smart.mjs"
+    "test": "node test/smart.mjs && node test/smeta.mjs && node test/sql.mjs && node test/e2e.mjs && node test/ar.mjs"
   },
   "keywords": [],
   "author": "",
