@@ -79,3 +79,4 @@ input:not([type=checkbox]):not([type=color]),select,textarea{border-radius:14px}
 label.opt{cursor:pointer}label.opt input{width:20px;height:20px;accent-color:var(--bl)}.g3 .b{padding:8px 6px}
 details>summary{font-weight:600;color:var(--tx);min-height:40px}
 .top .lng{margin-left:auto;font-size:12.5px;font-weight:700;background:none}.lng~.acc,.lng~.th2{margin-left:0!important}
+.newb{justify-content:flex-start;text-align:left;gap:14px;min-height:72px;padding:12px 20px;border-radius:20px}.newb span{display:flex;flex-direction:column}.newb b{font-size:18px}.newb small{font-size:13px;opacity:.9;font-weight:400}.gst{margin:12px 0}.qz .lnk{align-self:flex-start}
